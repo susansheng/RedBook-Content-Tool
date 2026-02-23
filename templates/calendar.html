@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}内容日历 - 小红书运动器材带货工具{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>内容日历</h1>
+    <p>可视化管理发布排期，跟踪内容状态</p>
+</div>
+
+<!-- 日历导航 -->
+<div class="calendar-header">
+    <div class="calendar-nav">
+        <a href="/calendar?year={{ cal.prev.year }}&month={{ cal.prev.month }}" class="btn btn-sm">&larr; 上月</a>
+    </div>
+    <h2>{{ cal.month_name }}</h2>
+    <div class="calendar-nav">
+        <a href="/calendar?year={{ cal.next.year }}&month={{ cal.next.month }}" class="btn btn-sm">下月 &rarr;</a>
+        <button class="btn btn-sm btn-primary" onclick="openAddEvent('{{ cal.today }}')">新增排期</button>
+    </div>
+</div>
+
+<!-- 月历网格 -->
+<div class="calendar-grid">
+    <div class="day-header">一</div>
+    <div class="day-header">二</div>
+    <div class="day-header">三</div>
+    <div class="day-header">四</div>
+    <div class="day-header">五</div>
+    <div class="day-header">六</div>
+    <div class="day-header">日</div>
+
+    {% for week in cal.weeks %}
+        {% for day in week %}
+            {% if day.day == 0 %}
+                <div class="day-cell empty"></div>
+            {% else %}
+                <div class="day-cell {{ 'today' if day.is_today else '' }}">
+                    <div class="day-number">{{ day.day }}</div>
+                    {% for event in day.events %}
+                        <span class="day-event status-{{ event.status }}"
+                              onclick="viewEvent({{ event.id }}, '{{ event.title|e }}', '{{ event.status }}', '{{ event.notes|e }}', '{{ event.product_name or "" }}')">
+                            {{ event.title }}
+                        </span>
+                    {% endfor %}
+                    <button class="add-btn" onclick="openAddEvent('{{ day.date }}')" title="添加排期">+</button>
+                </div>
+            {% endif %}
+        {% endfor %}
+    {% endfor %}
+</div>
+
+<!-- 排期列表 -->
+{% if cal.events %}
+<div class="card" style="margin-top:24px">
+    <div class="card-title">本月排期列表</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>日期</th>
+                    <th>标题</th>
+                    <th>关联产品</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in cal.events %}
+                <tr>
+                    <td>{{ e.scheduled_date }}</td>
+                    <td>{{ e.title }}</td>
+                    <td>{{ e.product_name or '-' }}</td>
+                    <td>
+                        {% if e.status == '待发布' %}
+                            <span class="badge badge-info">待发布</span>
+                        {% elif e.status == '已发布' %}
+                            <span class="badge badge-success">已发布</span>
+                        {% else %}
+                            <span class="badge badge-muted">已跳过</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group">
+                            {% if e.status == '待发布' %}
+                                <button class="btn btn-sm btn-success" onclick="updateEventStatus({{ e.id }}, '已发布')">标记已发布</button>
+                                <button class="btn btn-sm" onclick="updateEventStatus({{ e.id }}, '已跳过')">跳过</button>
+                            {% elif e.status == '已跳过' %}
+                                <button class="btn btn-sm" onclick="updateEventStatus({{ e.id }}, '待发布')">恢复</button>
+                            {% endif %}
+                            <button class="btn btn-sm btn-danger" onclick="deleteEvent({{ e.id }})">删除</button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- 新增排期模态框 -->
+<div class="modal-overlay" id="addEventModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>新增排期</h3>
+            <button class="modal-close" onclick="closeModal('addEventModal')">&times;</button>
+        </div>
+        <form id="calendarForm" onsubmit="event.preventDefault(); addCalendarEvent()">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>标题 *</label>
+                    <input type="text" name="title" class="form-control" placeholder="如：瑜伽垫种草文" required>
+                </div>
+                <div class="form-group">
+                    <label>发布日期 *</label>
+                    <input type="date" name="scheduled_date" class="form-control" required>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>关联产品</label>
+                    <select name="product_id" class="form-control">
+                        <option value="">-- 不关联 --</option>
+                        {% for p in products %}
+                        <option value="{{ p.id }}">{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>关联文案</label>
+                    <select name="content_id" class="form-control">
+                        <option value="">-- 不关联 --</option>
+                        {% for c in contents %}
+                        <option value="{{ c.id }}">{{ c.title[:30] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>状态</label>
+                <select name="status" class="form-control">
+                    <option value="待发布" selected>待发布</option>
+                    <option value="已发布">已发布</option>
+                    <option value="已跳过">已跳过</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>备注</label>
+                <textarea name="notes" class="form-control" placeholder="备注信息"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%">添加排期</button>
+        </form>
+    </div>
+</div>
+
+<!-- 查看排期模态框 -->
+<div class="modal-overlay" id="viewEventModal">
+    <div class="modal" style="max-width:440px">
+        <div class="modal-header">
+            <h3 id="viewEventTitle">排期详情</h3>
+            <button class="modal-close" onclick="closeModal('viewEventModal')">&times;</button>
+        </div>
+        <div id="viewEventBody" style="font-size:14px"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function viewEvent(id, title, status, notes, productName) {
+    document.getElementById('viewEventTitle').textContent = title;
+    const body = document.getElementById('viewEventBody');
+    body.textContent = '';
+
+    const items = [
+        ['状态', status],
+        ['关联产品', productName || '无'],
+        ['备注', notes || '无'],
+    ];
+    items.forEach(([label, value]) => {
+        const p = document.createElement('p');
+        p.style.marginBottom = '8px';
+        const b = document.createElement('strong');
+        b.textContent = label + '：';
+        p.appendChild(b);
+        p.appendChild(document.createTextNode(value));
+        body.appendChild(p);
+    });
+
+    openModal('viewEventModal');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}首页 - 小红书运动器材带货工具{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>小红书运动器材带货工具</h1>
+    <p>模板化生成带货文案 / 选品热度分析 / 发布排期管理</p>
+</div>
+
+<div class="grid-4" style="margin-bottom:32px">
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.product_count }}</div>
+        <div class="stat-label">产品数量</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.content_count }}</div>
+        <div class="stat-label">已生成文案</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.favorite_count }}</div>
+        <div class="stat-label">收藏文案</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.calendar_pending }}</div>
+        <div class="stat-label">待发布排期</div>
+    </div>
+</div>
+
+<div class="grid-3">
+    <a href="/generator" class="card" style="text-decoration:none;color:inherit">
+        <div class="card-title" style="color:var(--primary)">内容生成</div>
+        <p style="font-size:13px;color:var(--text-secondary)">
+            输入产品信息，一键生成 5 套小红书爆款文案模板。支持种草文、测评文、教程文、对比文、日常分享。
+        </p>
+    </a>
+    <a href="/analysis" class="card" style="text-decoration:none;color:inherit">
+        <div class="card-title" style="color:var(--primary)">选品分析</div>
+        <p style="font-size:13px;color:var(--text-secondary)">
+            8 大运动器材品类热度分析，查看搜索量、竞争程度、趋势走向，帮你找到最佳带货品类。
+        </p>
+    </a>
+    <a href="/calendar" class="card" style="text-decoration:none;color:inherit">
+        <div class="card-title" style="color:var(--primary)">内容日历</div>
+        <p style="font-size:13px;color:var(--text-secondary)">
+            月历视图管理发布排期，关联产品和文案，跟踪发布状态，让内容发布井然有序。
+        </p>
+    </a>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+data/redbook.db
+.vercel/
+.env
+*.db

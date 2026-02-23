@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}内容生成 - 小红书运动器材带货工具{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>内容生成</h1>
+    <p>选择产品 + 模板，一键生成小红书爆款文案</p>
+</div>
+
+<div class="split-layout">
+    <!-- 左侧：产品管理 -->
+    <div>
+        <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                <div class="card-title" style="margin:0">产品列表</div>
+                <button class="btn btn-sm btn-primary" onclick="openModal('addProductModal')">添加产品</button>
+            </div>
+
+            {% if products %}
+                {% for p in products %}
+                <div class="product-item">
+                    <div class="product-info">
+                        <h4>{{ p.name }}</h4>
+                        <span>{{ p.brand }} · {{ p.category }} · ¥{{ p.price }}</span>
+                    </div>
+                    <button class="btn btn-sm btn-danger" onclick="deleteProduct({{ p.id }})">删除</button>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <p>暂无产品，请先添加</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- 历史文案 -->
+        <div class="card">
+            <div class="card-title">历史文案</div>
+            {% if contents %}
+                {% for c in contents[:10] %}
+                <div class="history-item">
+                    <div class="meta">
+                        <div class="info">
+                            <span class="badge badge-primary">{{ c.template_type }}</span>
+                            <span style="font-size:11px;color:var(--text-muted)">{{ c.product_name or '未知产品' }}</span>
+                        </div>
+                        <div class="btn-group">
+                            <button class="fav-btn {{ 'active' if c.is_favorite else '' }}" onclick="toggleFavorite({{ c.id }}, this)" title="收藏">&#9733;</button>
+                            <button class="btn btn-sm" onclick="viewContent('{{ c.title|e }}', `{{ c.content|e }}`)">查看</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteContent({{ c.id }})">删除</button>
+                        </div>
+                    </div>
+                    <h4>{{ c.title }}</h4>
+                    <div class="preview">{{ c.content[:100] }}...</div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state"><p>暂无历史文案</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 右侧：生成区域 -->
+    <div>
+        <div class="card">
+            <div class="card-title">选择产品和模板</div>
+            <div class="form-group">
+                <label>选择产品</label>
+                <select class="form-control" id="productSelect">
+                    <option value="">-- 请选择产品 --</option>
+                    {% for p in products %}
+                    <option value="{{ p.id }}">{{ p.name }}（{{ p.brand }}）</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="template-tabs">
+                <button class="template-tab" onclick="generateContent()">全部模板</button>
+                {% for t in templates %}
+                <button class="template-tab" onclick="generateContent('{{ t.type }}')">{{ t.type }}</button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div id="generateResults">
+            <div class="empty-state">
+                <p>选择产品后点击模板按钮开始生成</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加产品模态框 -->
+<div class="modal-overlay" id="addProductModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>添加产品</h3>
+            <button class="modal-close" onclick="closeModal('addProductModal')">&times;</button>
+        </div>
+        <form id="productForm" onsubmit="event.preventDefault(); addProduct()">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>产品名称 *</label>
+                    <input type="text" name="name" class="form-control" placeholder="如：专业瑜伽垫" required>
+                </div>
+                <div class="form-group">
+                    <label>品牌</label>
+                    <input type="text" name="brand" class="form-control" placeholder="如：Lululemon">
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>价格（元）</label>
+                    <input type="number" name="price" class="form-control" placeholder="如：199" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>品类</label>
+                    <input type="text" name="category" class="form-control" placeholder="如：瑜伽垫">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>产品特点</label>
+                <textarea name="features" class="form-control" placeholder="多个特点用换行分隔，如：&#10;- 6mm加厚防滑&#10;- 天然橡胶材质&#10;- 附赠收纳袋"></textarea>
+            </div>
+            <div class="form-group">
+                <label>适用人群</label>
+                <input type="text" name="target_audience" class="form-control" placeholder="如：瑜伽初学者、居家健身爱好者">
+            </div>
+            <div class="form-group">
+                <label>使用场景</label>
+                <input type="text" name="use_scenario" class="form-control" placeholder="如：居家练习、瑜伽馆、户外草坪">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%">添加产品</button>
+        </form>
+    </div>
+</div>
+
+<!-- 查看文案模态框 -->
+<div class="modal-overlay" id="viewContentModal">
+    <div class="modal" style="max-width:640px">
+        <div class="modal-header">
+            <h3 id="viewContentTitle">文案详情</h3>
+            <button class="modal-close" onclick="closeModal('viewContentModal')">&times;</button>
+        </div>
+        <div class="content-preview" id="viewContentBody"></div>
+        <div style="margin-top:12px;text-align:right">
+            <button class="btn btn-primary" onclick="copyText(document.getElementById('viewContentBody').textContent)">复制全文</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

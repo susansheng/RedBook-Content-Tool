@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}选品分析 - 小红书运动器材带货工具{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>选品分析</h1>
+    <p>运动器材品类热度分析，找到最佳带货方向</p>
+</div>
+
+<!-- 摘要统计 -->
+{% if data.summary %}
+<div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card">
+        <div class="stat-value">{{ data.summary.total_categories }}</div>
+        <div class="stat-label">品类数量</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ data.summary.avg_heat }}</div>
+        <div class="stat-label">平均热度</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ data.summary.rising_count }}</div>
+        <div class="stat-label">上升趋势</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" style="font-size:24px">{{ data.summary.best_pick }}</div>
+        <div class="stat-label">最佳推荐</div>
+    </div>
+</div>
+{% endif %}
+
+<div class="grid-2">
+    <!-- 品类排行 -->
+    <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <div class="card-title" style="margin:0">品类热度排行</div>
+            <button class="btn btn-sm btn-primary" onclick="openModal('addCategoryModal')">新增品类</button>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>品类</th>
+                        <th>热度</th>
+                        <th>推荐指数</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in data.categories %}
+                    <tr>
+                        <td>
+                            {% if loop.index <= 3 %}
+                                <span style="color:var(--primary);font-weight:700">{{ loop.index }}</span>
+                            {% else %}
+                                {{ loop.index }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ c.category_name }}</strong>
+                        </td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:8px">
+                                <div class="heat-bar" style="width:80px">
+                                    <div class="heat-bar-fill" style="width:{{ c.heat_score }}%"></div>
+                                </div>
+                                <span style="font-size:12px">{{ c.heat_score }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <span style="color:var(--primary);font-weight:600">{{ c.recommend_index }}</span>
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-danger" onclick="deleteCategory({{ c.id }})">删除</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 品类详情 -->
+    <div>
+        {% for c in data.categories %}
+        <div class="card" style="padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <strong>{{ c.category_name }}</strong>
+                <div style="display:flex;gap:6px">
+                    {% if c.trend == '上升' %}
+                        <span class="badge badge-success">上升</span>
+                    {% elif c.trend == '下降' %}
+                        <span class="badge badge-warning">下降</span>
+                    {% else %}
+                        <span class="badge badge-muted">稳定</span>
+                    {% endif %}
+
+                    {% if c.competition == '高' %}
+                        <span class="badge badge-warning">高竞争</span>
+                    {% elif c.competition == '低' %}
+                        <span class="badge badge-success">低竞争</span>
+                    {% else %}
+                        <span class="badge badge-info">中等竞争</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div style="display:flex;gap:16px;font-size:12px;color:var(--text-secondary);margin-bottom:6px">
+                <span>搜索量：{{ "{:,}".format(c.search_volume) }}</span>
+                <span>热度：{{ c.heat_score }}</span>
+                <span>推荐指数：{{ c.recommend_index }}</span>
+            </div>
+            <p style="font-size:13px;color:var(--text-secondary)">{{ c.recommendation }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- 新增品类模态框 -->
+<div class="modal-overlay" id="addCategoryModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>新增品类</h3>
+            <button class="modal-close" onclick="closeModal('addCategoryModal')">&times;</button>
+        </div>
+        <form id="categoryForm" onsubmit="event.preventDefault(); addCategory()">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>品类名称 *</label>
+                    <input type="text" name="category_name" class="form-control" placeholder="如：跑步机" required>
+                </div>
+                <div class="form-group">
+                    <label>推荐指数（0-10）</label>
+                    <input type="number" name="recommend_index" class="form-control" placeholder="如：8.5" step="0.1" min="0" max="10">
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>热度分（0-100）</label>
+                    <input type="number" name="heat_score" class="form-control" placeholder="如：85" min="0" max="100">
+                </div>
+                <div class="form-group">
+                    <label>搜索量</label>
+                    <input type="number" name="search_volume" class="form-control" placeholder="如：120000">
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>竞争程度</label>
+                    <select name="competition" class="form-control">
+                        <option value="低">低</option>
+                        <option value="中等" selected>中等</option>
+                        <option value="高">高</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>趋势</label>
+                    <select name="trend" class="form-control">
+                        <option value="上升">上升</option>
+                        <option value="稳定" selected>稳定</option>
+                        <option value="下降">下降</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>选品建议</label>
+                <textarea name="recommendation" class="form-control" placeholder="针对该品类的带货建议"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%">添加品类</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
